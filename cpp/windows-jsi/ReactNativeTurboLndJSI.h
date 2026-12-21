@@ -155,6 +155,11 @@ protected:
     methodMap_["invoicesSettleInvoice"] = MethodMetadata {.argCount = 1, .invoker = __invoicesSettleInvoice};
     methodMap_["invoicesLookupInvoiceV2"] = MethodMetadata {.argCount = 1, .invoker = __invoicesLookupInvoiceV2};
     methodMap_["invoicesHtlcModifier"] = MethodMetadata {.argCount = 2, .invoker = __invoicesHtlcModifier};
+    methodMap_["invoicesCreateOffer"] = MethodMetadata {.argCount = 1, .invoker = __invoicesCreateOffer};
+    methodMap_["invoicesDecodeOffer"] = MethodMetadata {.argCount = 1, .invoker = __invoicesDecodeOffer};
+    methodMap_["invoicesListOffers"] = MethodMetadata {.argCount = 1, .invoker = __invoicesListOffers};
+    methodMap_["invoicesDisableOffer"] = MethodMetadata {.argCount = 1, .invoker = __invoicesDisableOffer};
+    methodMap_["invoicesEnableOffer"] = MethodMetadata {.argCount = 1, .invoker = __invoicesEnableOffer};
     methodMap_["neutrinoKitStatus"] = MethodMetadata {.argCount = 1, .invoker = __neutrinoKitStatus};
     methodMap_["neutrinoKitAddPeer"] = MethodMetadata {.argCount = 1, .invoker = __neutrinoKitAddPeer};
     methodMap_["neutrinoKitDisconnectPeer"] = MethodMetadata {.argCount = 1, .invoker = __neutrinoKitDisconnectPeer};
@@ -196,6 +201,11 @@ protected:
     methodMap_["signerMuSig2Sign"] = MethodMetadata {.argCount = 1, .invoker = __signerMuSig2Sign};
     methodMap_["signerMuSig2CombineSig"] = MethodMetadata {.argCount = 1, .invoker = __signerMuSig2CombineSig};
     methodMap_["signerMuSig2Cleanup"] = MethodMetadata {.argCount = 1, .invoker = __signerMuSig2Cleanup};
+    methodMap_["switchSendOnion"] = MethodMetadata {.argCount = 1, .invoker = __switchSendOnion};
+    methodMap_["switchTrackOnion"] = MethodMetadata {.argCount = 1, .invoker = __switchTrackOnion};
+    methodMap_["switchBuildOnion"] = MethodMetadata {.argCount = 1, .invoker = __switchBuildOnion};
+    methodMap_["switchDeleteAttempts"] = MethodMetadata {.argCount = 1, .invoker = __switchDeleteAttempts};
+    methodMap_["switchDisableRemoteRouter"] = MethodMetadata {.argCount = 1, .invoker = __switchDisableRemoteRouter};
     methodMap_["versionerGetVersion"] = MethodMetadata {.argCount = 1, .invoker = __versionerGetVersion};
     methodMap_["walletKitListUnspent"] = MethodMetadata {.argCount = 1, .invoker = __walletKitListUnspent};
     methodMap_["walletKitLeaseOutput"] = MethodMetadata {.argCount = 1, .invoker = __walletKitLeaseOutput};
@@ -206,6 +216,7 @@ protected:
     methodMap_["walletKitNextAddr"] = MethodMetadata {.argCount = 1, .invoker = __walletKitNextAddr};
     methodMap_["walletKitGetTransaction"] = MethodMetadata {.argCount = 1, .invoker = __walletKitGetTransaction};
     methodMap_["walletKitListAccounts"] = MethodMetadata {.argCount = 1, .invoker = __walletKitListAccounts};
+    methodMap_["walletKitXCreateAccount"] = MethodMetadata {.argCount = 1, .invoker = __walletKitXCreateAccount};
     methodMap_["walletKitRequiredReserve"] = MethodMetadata {.argCount = 1, .invoker = __walletKitRequiredReserve};
     methodMap_["walletKitListAddresses"] = MethodMetadata {.argCount = 1, .invoker = __walletKitListAddresses};
     methodMap_["walletKitSignMessageWithAddr"] = MethodMetadata {.argCount = 1, .invoker = __walletKitSignMessageWithAddr};
@@ -967,6 +978,46 @@ private:
       count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asObject(rt).asFunction(rt));
   }
 
+  static jsi::Value __invoicesCreateOffer(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::invoicesCreateOffer) == 2,
+      "Expected invoicesCreateOffer(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::invoicesCreateOffer,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __invoicesDecodeOffer(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::invoicesDecodeOffer) == 2,
+      "Expected invoicesDecodeOffer(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::invoicesDecodeOffer,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __invoicesListOffers(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::invoicesListOffers) == 2,
+      "Expected invoicesListOffers(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::invoicesListOffers,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __invoicesDisableOffer(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::invoicesDisableOffer) == 2,
+      "Expected invoicesDisableOffer(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::invoicesDisableOffer,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __invoicesEnableOffer(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::invoicesEnableOffer) == 2,
+      "Expected invoicesEnableOffer(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::invoicesEnableOffer,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
   static jsi::Value __neutrinoKitStatus(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
     static_assert(
       bridging::getParameterCount(&T::neutrinoKitStatus) == 2,
@@ -1304,6 +1355,46 @@ private:
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
   }
 
+  static jsi::Value __switchSendOnion(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::switchSendOnion) == 2,
+      "Expected switchSendOnion(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::switchSendOnion,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __switchTrackOnion(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::switchTrackOnion) == 2,
+      "Expected switchTrackOnion(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::switchTrackOnion,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __switchBuildOnion(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::switchBuildOnion) == 2,
+      "Expected switchBuildOnion(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::switchBuildOnion,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __switchDeleteAttempts(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::switchDeleteAttempts) == 2,
+      "Expected switchDeleteAttempts(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::switchDeleteAttempts,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __switchDisableRemoteRouter(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::switchDisableRemoteRouter) == 2,
+      "Expected switchDisableRemoteRouter(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::switchDisableRemoteRouter,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
   static jsi::Value __versionerGetVersion(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
     static_assert(
       bridging::getParameterCount(&T::versionerGetVersion) == 2,
@@ -1381,6 +1472,14 @@ private:
       bridging::getParameterCount(&T::walletKitListAccounts) == 2,
       "Expected walletKitListAccounts(...) to have 2 parameters");
     return bridging::callFromJs<jsi::Value>(rt, &T::walletKitListAccounts,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __walletKitXCreateAccount(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::walletKitXCreateAccount) == 2,
+      "Expected walletKitXCreateAccount(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Value>(rt, &T::walletKitXCreateAccount,  static_cast<NativeTurboLndCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
   }
 

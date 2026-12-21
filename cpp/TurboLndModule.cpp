@@ -1849,6 +1849,96 @@ jsi::Object TurboLndModule::invoicesHtlcModifier(jsi::Runtime &rt, AsyncCallback
 }
 
 
+facebook::react::AsyncPromise<std::string> TurboLndModule::invoicesCreateOffer(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::invoicesCreateOffer(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::invoicesDecodeOffer(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::invoicesDecodeOffer(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::invoicesListOffers(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::invoicesListOffers(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::invoicesDisableOffer(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::invoicesDisableOffer(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::invoicesEnableOffer(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::invoicesEnableOffer(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
 facebook::react::AsyncPromise<std::string> TurboLndModule::neutrinoKitStatus(jsi::Runtime &rt, jsi::String data) {
     auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
     uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
@@ -2636,6 +2726,96 @@ facebook::react::AsyncPromise<std::string> TurboLndModule::signerMuSig2Cleanup(j
 }
 
 
+facebook::react::AsyncPromise<std::string> TurboLndModule::switchSendOnion(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::switchSendOnion(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::switchTrackOnion(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::switchTrackOnion(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::switchBuildOnion(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::switchBuildOnion(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::switchDeleteAttempts(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::switchDeleteAttempts(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::switchDisableRemoteRouter(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::switchDisableRemoteRouter(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
 facebook::react::AsyncPromise<std::string> TurboLndModule::versionerGetVersion(jsi::Runtime &rt, jsi::String data) {
     auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
     uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
@@ -2811,6 +2991,24 @@ facebook::react::AsyncPromise<std::string> TurboLndModule::walletKitListAccounts
 
     std::string decodedData = base64::from_base64(data.utf8(rt));
     ::walletKitListAccounts(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
+
+    return *promise;
+}
+
+
+facebook::react::AsyncPromise<std::string> TurboLndModule::walletKitXCreateAccount(jsi::Runtime &rt, jsi::String data) {
+    auto promise = std::make_shared<facebook::react::AsyncPromise<std::string>>(rt, jsInvoker_);
+    uint64_t promiseId = PromiseKeeper::getInstance().addPromise(promise);
+
+    CCallback callback = {
+        .onResponse = &promiseOnResponseStatic,
+        .onError = &promiseOnErrorStatic,
+        .responseContext = static_cast<uintptr_t>(promiseId),
+        .errorContext = static_cast<uintptr_t>(promiseId)
+    };
+
+    std::string decodedData = base64::from_base64(data.utf8(rt));
+    ::walletKitXCreateAccount(decodedData.data(), static_cast<int>(decodedData.size()), &callback);
 
     return *promise;
 }

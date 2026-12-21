@@ -42,6 +42,7 @@ import * as neutrinorpc from "${fromRoot("proto/neutrinorpc/neutrino_pb")}";
 import * as peersrpc from "${fromRoot("proto/peersrpc/peers_pb")}";
 import * as routerrpc from "${fromRoot("proto/routerrpc/router_pb")}";
 import * as signrpc from "${fromRoot("proto/signrpc/signer_pb")}";
+import * as switchrpc from "${fromRoot("proto/switchrpc/switch_pb")}";
 import * as verrpc from "${fromRoot("proto/verrpc/verrpc_pb")}";
 import * as walletrpc from "${fromRoot("proto/walletrpc/walletkit_pb")}";
 import * as watchtowerrpc from "${fromRoot("proto/watchtowerrpc/watchtower_pb")}";

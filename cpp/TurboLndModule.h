@@ -207,6 +207,16 @@ class TurboLndModule : public NativeTurboLndCxxSpec<TurboLndModule> {
 
   jsi::Object invoicesHtlcModifier(jsi::Runtime &rt, AsyncCallback<std::string> onResponse, AsyncCallback<std::string> onError);
 
+  facebook::react::AsyncPromise<std::string> invoicesCreateOffer(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> invoicesDecodeOffer(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> invoicesListOffers(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> invoicesDisableOffer(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> invoicesEnableOffer(jsi::Runtime &rt, jsi::String data);
+
   facebook::react::AsyncPromise<std::string> neutrinoKitStatus(jsi::Runtime &rt, jsi::String data);
 
   facebook::react::AsyncPromise<std::string> neutrinoKitAddPeer(jsi::Runtime &rt, jsi::String data);
@@ -289,6 +299,16 @@ class TurboLndModule : public NativeTurboLndCxxSpec<TurboLndModule> {
 
   facebook::react::AsyncPromise<std::string> signerMuSig2Cleanup(jsi::Runtime &rt, jsi::String data);
 
+  facebook::react::AsyncPromise<std::string> switchSendOnion(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> switchTrackOnion(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> switchBuildOnion(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> switchDeleteAttempts(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> switchDisableRemoteRouter(jsi::Runtime &rt, jsi::String data);
+
   facebook::react::AsyncPromise<std::string> versionerGetVersion(jsi::Runtime &rt, jsi::String data);
 
   facebook::react::AsyncPromise<std::string> walletKitListUnspent(jsi::Runtime &rt, jsi::String data);
@@ -308,6 +328,8 @@ class TurboLndModule : public NativeTurboLndCxxSpec<TurboLndModule> {
   facebook::react::AsyncPromise<std::string> walletKitGetTransaction(jsi::Runtime &rt, jsi::String data);
 
   facebook::react::AsyncPromise<std::string> walletKitListAccounts(jsi::Runtime &rt, jsi::String data);
+
+  facebook::react::AsyncPromise<std::string> walletKitXCreateAccount(jsi::Runtime &rt, jsi::String data);
 
   facebook::react::AsyncPromise<std::string> walletKitRequiredReserve(jsi::Runtime &rt, jsi::String data);
 
