@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ steps.lnd-source.outputs.repository }}
-          ref: ${{ steps.lnd-source.outputs.ref }}
+          ref: refs/tags/${{ steps.lnd-source.outputs.tag }}
           path: .cache/lnd-cgo
 
       - name: Validate release candidate
@@ -85,22 +85,16 @@ jobs:
         include:
           - target: android
             runner: ubuntu-self-hosted
-            asset_name: liblnd-android.zip
           - target: ios
             runner: macOS
-            asset_name: liblnd-ios.zip
           - target: macos
             runner: macOS
-            asset_name: liblnd-macos.zip
           - target: macos-shared
             runner: macOS
-            asset_name: liblnd-macos-dylib.zip
           - target: linux
             runner: ubuntu-self-hosted
-            asset_name: liblnd-linux.zip
           - target: windows
             runner: ubuntu-self-hosted
-            asset_name: liblnd-windows.zip
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,77 +108,19 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ steps.lnd-source.outputs.repository }}
-          ref: ${{ steps.lnd-source.outputs.ref }}
+          ref: refs/tags/${{ steps.lnd-source.outputs.tag }}
           path: .cache/lnd-cgo
 
       - name: Build native artifact
         shell: bash
         run: |
-          nix develop --command bash -c '
-            set -euo pipefail
-            build_root="${GITHUB_WORKSPACE}/.cache/lnd-cgo"
-
-            case "${{ matrix.target }}" in
-              ios|macos|macos-shared)
-                short_root="/tmp/lnd-cgo-${{ matrix.target }}"
-                rm -rf "$short_root"
-                cp -R "${GITHUB_WORKSPACE}/.cache/lnd-cgo" "$short_root"
-                build_root="$short_root"
-                ;;
-            esac
-
-            cd "$build_root/lnrpc"
-            bash ./install_gen_tools.sh
-
-            mkdir -p "${GITHUB_WORKSPACE}/dist"
-            cd "$build_root"
-
-            case "${{ matrix.target }}" in
-              android)
-                make android-cgo MOBILE_RPC_MODE=local
-                artifact_root="$build_root/mobile/build/cgo/android"
-                asset_name="liblnd-android.zip"
-                ;;
-              ios)
-                make ios-cgo MOBILE_RPC_MODE=local
-                artifact_root="$build_root/mobile/build/cgo/ios"
-                asset_name="liblnd-ios.zip"
-                ;;
-              macos)
-                make macos-cgo MOBILE_RPC_MODE=local
-                artifact_root="$build_root/mobile/build/cgo/macos"
-                asset_name="liblnd-macos.zip"
-                ;;
-              macos-shared)
-                make macos-cgo-shared MOBILE_RPC_MODE=local
-                artifact_root="$build_root/mobile/build/cgo/macos"
-                asset_name="liblnd-macos-dylib.zip"
-                ;;
-              linux)
-                make linux-cgo MOBILE_RPC_MODE=local
-                artifact_root="$build_root/mobile/build/cgo/linux"
-                asset_name="liblnd-linux.zip"
-                ;;
-              windows)
-                make windows-cgo MOBILE_RPC_MODE=local WINDOWS_CGO_CC=x86_64-w64-mingw32-gcc
-                artifact_root="$build_root/mobile/build/cgo/windows"
-                asset_name="liblnd-windows.zip"
-                ;;
-              *)
-                echo "Unsupported target ${{ matrix.target }}" >&2
-                exit 1
-                ;;
-            esac
-
-            cd "${artifact_root}"
-            zip -rq "${GITHUB_WORKSPACE}/dist/${asset_name}" .
-          '
+          nix develop --command bash scripts/build-native.sh "${{ matrix.target }}" .cache/lnd-cgo dist
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.target }}
-          path: dist/${{ matrix.asset_name }}
+          path: dist/liblnd-*
           if-no-files-found: error
 
   build-android:
@@ -394,7 +330,7 @@ jobs:
           args=(
             "${{ inputs.release_type }}"
             "--ci"
-            "--github.assets=${RUNNER_TEMP}/release-assets/*.zip"
+            "--github.assets=${RUNNER_TEMP}/release-assets/*"
           )
 
           if [[ "${{ inputs.dry_run }}" == "true" ]]; then

@@ -17,6 +17,7 @@
     "cpp",
     "liblnd.h",
     "artifacts.json",
+    "lnd-source.properties",
     "NuGet.config",
     "*.podspec",
     "!ios/Lndmobile.xcframework",

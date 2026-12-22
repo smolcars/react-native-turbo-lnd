@@ -52,6 +52,8 @@ which you can then encode/decode yourself.
 > official lnd repository. This fork also has a few minor patches that is being used in
 > [Blixt Wallet](https://github.com/BlixtWallet/blixt-wallet).
 
+See [Reproducing native releases](REPRODUCIBLE_BUILDS.md) for the source pins, build commands, artifact checksums and the Blixt 0.9.0 reconstruction.
+
 ## Installation
 
 This lib requires
@@ -92,7 +94,7 @@ Supported targets are `android`, `ios`, `macos`, `macos-dylib`, `linux`, and `wi
 
 ### Android:
 
-Download the latest `liblnd-android.zip` from [smolcars/react-native-turbo-lnd/releases](https://github.com/smolcars/react-native-turbo-lnd/releases)
+Download `liblnd-android.zip` matching your installed Turbo LND version from [smolcars/react-native-turbo-lnd/releases](https://github.com/smolcars/react-native-turbo-lnd/releases)
 containing lnd `.so` binaries. Place the shared libraries in
 `<project root>/node_modules/react-native-turbo-lnd/android/src/main/jniLibs`.
 The structure should look like this:
