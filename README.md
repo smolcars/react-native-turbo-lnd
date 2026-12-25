@@ -52,7 +52,7 @@ which you can then encode/decode yourself.
 > official lnd repository. This fork also has a few minor patches that is being used in
 > [Blixt Wallet](https://github.com/BlixtWallet/blixt-wallet).
 
-See [Reproducing native releases](REPRODUCIBLE_BUILDS.md) for the source pins, build commands, artifact checksums and the Blixt 0.9.0 reconstruction.
+See [Reproducing native releases](REPRODUCIBLE_BUILDS.md) for the source pins, build commands and artifact checksums.
 
 ## Installation
 

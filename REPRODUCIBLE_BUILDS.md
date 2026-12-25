@@ -58,17 +58,3 @@ These annotated tags preserve the historical Turbo LND source pins. Their build 
 | v0.0.22 | [`cgo-v0.21.1-beta-r1`](https://github.com/hsjoberg/lnd/tree/cgo-v0.21.1-beta-r1) | `ae185f27e` |
 | v0.0.23 | [`cgo-v0.21.2-beta-r1`](https://github.com/hsjoberg/lnd/tree/cgo-v0.21.2-beta-r1) | `3a70753a4` |
 | 0.22 upgrade | [`cgo-v0.22.0-beta-r1`](https://github.com/hsjoberg/lnd/tree/cgo-v0.22.0-beta-r1) | `83c0fc0d2` |
-
-## Blixt Wallet 0.9.0
-
-The [published Android APK](https://github.com/smolcars/blixt-wallet/releases/tag/v0.9.0) records a modified checkout at `f885616e334e29c9b9f39acfd5dda2bf4d16f0eb`. [The recovered source](https://github.com/hsjoberg/lnd/compare/blixt-v0.9.0-base...blixt-v0.9.0-recovered) adds a shutdown defer in `lnd.Main` and handles errors from `LoadConfig` in the mobile bindings. The recovery commit records the changes after the fact. Historical builds must apply its diff on top of the original base so Go records the same VCS state.
-
-To reproduce the packaged arm64 library, use Windows x64, PowerShell 7.3 or later, Git, Go with toolchain downloads enabled, MSYS2 Bash and sed on PATH, protoc 25.2 and Android NDK 28.2.13676358 under `ANDROID_HOME`. Choose a new short directory without spaces.
-
-```powershell
-pwsh -NoProfile -File scripts/repro-0.9.0/build.ps1 -OutputDirectory C:\tmp\blixt090
-```
-
-The script fetches both tags, checks the recovered tree, builds fresh bindings using the historical falafel module, and runs Go 1.25.3 with the original tags and linker settings. The original binary embedded absolute Windows source paths. A small Go tool wrapper maps checkout, compiler and module paths during compilation. No changes are made to the compiled library except the standard NDK strip step. The expected SHA-256 of `lib/arm64-v8a/liblnd.so` in the APK is `017fe449465e9d09e11de848ba8d59ed7a9da440c2f71b5cb9333fbf4348cfa7`.
-
-The historical recipe is specific to [Blixt issue #1510](https://github.com/smolcars/blixt-wallet/issues/1510#issuecomment-7906038752). Future releases should build only the clean tagged source.
