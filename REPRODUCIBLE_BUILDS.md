@@ -39,10 +39,10 @@ The manifest's `revision` identifies the Turbo LND checkout used for the build, 
 
 ## Maintaining the fork
 
-1. Rebase development work on `cgo`. Start a maintenance line such as `cgo-0.22` at the reviewed commit. Backport fixes there without rewriting published history.
+1. Merge each upstream LND release into `cgo`. Create a maintenance branch such as `cgo-0.22` at the reviewed commit and backport fixes there. Never rebase or force-push published branches.
 2. Sign an annotated tag for every distinct source revision used in a release. For example, after `cgo-v0.22.0-beta-r1` use `cgo-v0.22.0-beta-r2` for the next fork fix on that upstream version. Keep old tags permanent. Verify signatures against a maintainer key you trust with `git tag -v <tag>`.
 3. Record both the full SHA and the tag in `lnd-source.properties`. Run `bun install --frozen-lockfile --ignore-scripts` and `bun run sync-lnd`. Review and commit the updated source, native headers and generated bindings together. A release build must use a fresh tagged checkout.
-4. Before moving `cgo`, verify existing release tags on the fork and check every released SHA still has a public reference. Publish the archive and its matching manifest together.
+4. Verify existing release tags on the fork and check that every released SHA still has a public reference. Publish the archive and its matching manifest together.
 
 ## Earlier releases
 
