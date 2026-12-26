@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const crypto = require("node:crypto");
+const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { readSourceConfig } = require("./lnd-source.cjs");
@@ -35,6 +36,46 @@ function verifyBuildInfo(info, ref, file) {
   return fields.get("-tags");
 }
 
+function readBuildTags(target, names, ref, run = output) {
+  const tags = new Set();
+  function inspect(file, label = file) {
+    tags.add(verifyBuildInfo(run("go", "version", "-m", file), ref, label));
+  }
+
+  const universal = target === "macos-shared" ? "liblnd.dylib" : null;
+  if (universal) {
+    if (!names.includes(universal)) throw new Error(`Missing ${universal}`);
+    // go version -m reads only the first Mach-O slice. Check both slices of
+    // the shipped dylib even when the original thin libraries are also present.
+    const archs = run("lipo", "-archs", universal).split(/\s+/).sort();
+    if (archs.join(" ") !== "arm64 x86_64") {
+      throw new Error(
+        `${universal}: expected arm64 and x86_64, got ${archs.join(" ")}`
+      );
+    }
+    const dir = fs.mkdtempSync(path.join(tmpdir(), "turbo-lnd-dylib-"));
+    try {
+      for (const arch of archs) {
+        const slice = path.join(dir, `${arch}.dylib`);
+        run("lipo", universal, "-thin", arch, "-output", slice);
+        inspect(slice, `${universal} (${arch})`);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  for (const name of names) {
+    if (name !== universal && /\.(so|dll|dylib)$/.test(name)) inspect(name);
+  }
+  if (
+    !["macos", "ios"].includes(target) &&
+    (tags.size !== 1 || tags.has(undefined))
+  ) {
+    throw new Error("Missing or inconsistent Go build tags");
+  }
+  return tags.values().next().value;
+}
+
 function metadata(target) {
   const source = readSourceConfig();
   const files = {};
@@ -46,23 +87,10 @@ function metadata(target) {
   }
   if (!Object.keys(generated).length) throw new Error("Missing generated RPCs");
 
-  const tags = new Set();
   for (const name of fs.readdirSync(".", { recursive: true }).sort()) {
-    if (!fs.statSync(name).isFile()) continue;
-    files[name] = hash(name);
-    // Go cannot read a static archive or a universal Mach-O as a single module.
-    if (/\.(so|dll|dylib)$/.test(name) && name !== "liblnd.dylib") {
-      tags.add(
-        verifyBuildInfo(output("go", "version", "-m", name), source.ref, name)
-      );
-    }
+    if (fs.statSync(name).isFile()) files[name] = hash(name);
   }
-  if (
-    !["macos", "ios"].includes(target) &&
-    (tags.size !== 1 || tags.has(undefined))
-  ) {
-    throw new Error("Missing or inconsistent Go build tags");
-  }
+  const tags = readBuildTags(target, Object.keys(files), source.ref);
   const tools = {
     go: output("go", "env", "GOVERSION"),
     protoc: output("protoc", "--version"),
@@ -90,7 +118,7 @@ function metadata(target) {
     files,
     generated,
     flags: process.env.LND_BUILD_FLAGS,
-    tags: [...tags][0],
+    tags,
     linkerCommit: source.ref,
   };
 }
@@ -102,4 +130,4 @@ if (require.main === module) {
   fs.writeFileSync(dest, JSON.stringify(report, null, 2) + "\n");
 }
 
-module.exports = { hash, verifyBuildInfo };
+module.exports = { hash, verifyBuildInfo, readBuildTags };

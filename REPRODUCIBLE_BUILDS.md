@@ -19,7 +19,11 @@ The target can also be `linux`, `windows`, `ios`, `macos` or `macos-shared`. Use
 
 The script checks that HEAD and the tag both resolve to the full pinned commit. It builds twice in independent directories with fresh Go build caches and compares both the native metadata and normalized ZIPs. It generates mobile bindings from the fork’s committed RPCs. Changes to tracked files or untracked source files stop the build. Generated Go files live in ignored paths and have separate hashes.
 
-Go uses the version declared by the fork’s `go.mod`. Its linker receives the full source SHA in `build.Commit`, independent of which other tags are present. The script verifies the Go revision, clean VCS flag and path trimming in each supported shared library. Static Apple archives are checked through their file hashes. The small file under `scripts/go-proxy` is the historical `github.com/breez/lspd` module manifest missing from the public proxy. The existing LND `go.sum` authenticates it. It contains dependency declarations only.
+Go uses the version declared by the fork’s `go.mod`. Its linker receives the full source SHA in `build.Commit`, independent of which other tags are present. The script verifies the Go revision, clean VCS flag and path trimming in each supported shared library.
+
+For `macos-shared`, the script uses `lipo` to extract the `arm64` and `x86_64` slices of `liblnd.dylib` into a temporary directory. It checks each slice separately and requires matching Go build tags. Static Apple archives are checked through their file hashes.
+
+The small file under `scripts/go-proxy` is the historical `github.com/breez/lspd` module manifest missing from the public proxy. The existing LND `go.sum` authenticates it. It contains dependency declarations only.
 
 ## Check a result
 

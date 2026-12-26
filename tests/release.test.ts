@@ -1,6 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,7 +14,11 @@ const {
   verifyCheckout,
   readSourceConfig,
 } = require("../scripts/lnd-source.cjs");
-const { hash, verifyBuildInfo } = require("../scripts/native-metadata.cjs");
+const {
+  hash,
+  readBuildTags,
+  verifyBuildInfo,
+} = require("../scripts/native-metadata.cjs");
 const {
   createManifest,
   ARTIFACT_FILENAMES,
@@ -55,9 +65,13 @@ test("the release checkout must match the tag and the exact pin, with no local e
   expect(() => verifyCheckout(dir, source)).toThrow("go.mod");
 });
 
+function buildInfo(ref: string, tags = "mobile") {
+  return `\tbuild\t-tags=${tags}\n\tbuild\tvcs.revision=${ref}\n\tbuild\tvcs.modified=false\n\tbuild\t-trimpath=true\n`;
+}
+
 test("Go metadata must show the right revision, clean sources and trimmed paths", () => {
   const ref = readSourceConfig().ref;
-  const info = `\tbuild\t-tags=mobile\n\tbuild\tvcs.revision=${ref}\n\tbuild\tvcs.modified=false\n\tbuild\t-trimpath=true\n`;
+  const info = buildInfo(ref);
   expect(verifyBuildInfo(info, ref, "liblnd.so")).toBe("mobile");
   for (const invalid of [
     "",
@@ -67,6 +81,61 @@ test("Go metadata must show the right revision, clean sources and trimmed paths"
   ]) {
     expect(() => verifyBuildInfo(invalid, ref, "liblnd.so")).toThrow();
   }
+});
+
+test("macos-shared checks both slices of a standalone universal dylib", () => {
+  const ref = readSourceConfig().ref;
+  const info = buildInfo(ref);
+  const names = ["liblnd.dylib", "liblnd.h"];
+  const extracted: string[] = [];
+  // Simulate lipo and go on non-Apple CI runners. Each slice contains its
+  // own go version -m output, so reading the wrong one changes the result.
+  function check(slices: Record<string, string>) {
+    const run = (tool: string, ...args: string[]) => {
+      if (tool === "lipo" && args[0] === "-archs") {
+        return Object.keys(slices).join(" ");
+      }
+      if (tool === "go" && args[2]) {
+        expect(args.slice(0, 2)).toEqual(["version", "-m"]);
+        return readFileSync(args[2], "utf8");
+      }
+      const [file, flag, arch, out, dest] = args;
+      if (!arch || !dest || !slices[arch]) throw new Error("Invalid slice");
+      expect([tool, file, flag, out]).toEqual([
+        "lipo",
+        "liblnd.dylib",
+        "-thin",
+        "-output",
+      ]);
+      writeFileSync(dest, slices[arch]);
+      extracted.push(dest);
+      return "";
+    };
+    return readBuildTags("macos-shared", names, ref, run);
+  }
+
+  expect(check({ x86_64: info, arm64: info })).toBe("mobile");
+  expect(() => check({ arm64: info })).toThrow("expected arm64 and x86_64");
+  expect(() => check({ arm64: buildInfo("bad"), x86_64: info })).toThrow(
+    "liblnd.dylib (arm64): expected vcs.revision"
+  );
+  expect(() =>
+    check({ arm64: info, x86_64: info.replace("false", "true") })
+  ).toThrow("liblnd.dylib (x86_64): expected vcs.modified");
+  expect(() => check({ arm64: info, x86_64: buildInfo(ref, "other") })).toThrow(
+    "inconsistent Go build tags"
+  );
+  expect(extracted.some((file) => existsSync(file))).toBe(false);
+});
+
+test("only the static Apple targets can omit shared libraries", () => {
+  for (const target of ["ios", "macos"]) {
+    expect(readBuildTags(target, ["liblnd.a"], "ref")).toBeUndefined();
+  }
+  expect(() =>
+    readBuildTags("macos-shared", ["liblnd-arm64.dylib"], "ref")
+  ).toThrow("Missing liblnd.dylib");
+  expect(() => readBuildTags("linux", [], "ref")).toThrow("Missing");
 });
 
 test("release assembly rejects missing, mixed and changed archives", () => {
