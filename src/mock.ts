@@ -23,6 +23,7 @@ import * as neutrinorpc from "./proto/neutrinorpc/neutrino_pb";
 import * as peersrpc from "./proto/peersrpc/peers_pb";
 import * as routerrpc from "./proto/routerrpc/router_pb";
 import * as signrpc from "./proto/signrpc/signer_pb";
+import * as switchrpc from "./proto/switchrpc/switch_pb";
 import * as verrpc from "./proto/verrpc/verrpc_pb";
 import * as walletrpc from "./proto/walletrpc/walletkit_pb";
 import * as watchtowerrpc from "./proto/watchtowerrpc/watchtower_pb";
@@ -1112,7 +1113,9 @@ export function subscribeInvoices(
 /**
    *
    * DeleteCanceledInvoice removes a canceled invoice from the database. If the
-   * invoice is not in the canceled state, an error will be returned.
+   * invoice is not in the canceled state, an error will be returned. Ordinary
+   * invoices whose preimage was released cannot be deleted, even if no funds
+   * were collected, so their release history is retained.
    *
    * @param [DelCanceledInvoiceReq]
    * @returns [DelCanceledInvoiceResp]
@@ -2817,6 +2820,156 @@ export function invoicesHtlcModifier(
 
 /**
    *
+   * CreateOffer creates a new BOLT 12 offer. The offer is persisted in the
+   * offer store and the encoded offer string (lno1...) is returned. The node
+   * must run with --protocol.bolt12-offers.
+   *
+   * @param [CreateOfferRequest]
+   * @returns [CreateOfferResponse]
+   *
+   */
+export async function invoicesCreateOffer(
+  request: MessageInitShape<typeof invoicesrpc.CreateOfferRequestSchema>
+): Promise<invoicesrpc.CreateOfferResponse> {
+  const message = create(
+    invoicesrpc.CreateOfferRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.invoicesCreateOffer(
+    base64Encode(
+      toBinary(invoicesrpc.CreateOfferRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    invoicesrpc.CreateOfferResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * DecodeOffer takes a bech32-encoded BOLT 12 offer string (lno1...) and
+   * returns the decoded fields. This is a stateless utility analogous to
+   * DecodePayReq for BOLT 11. It needs no offer store.
+   *
+   * @param [DecodeOfferRequest]
+   * @returns [DecodeOfferResponse]
+   *
+   */
+export async function invoicesDecodeOffer(
+  request: MessageInitShape<typeof invoicesrpc.DecodeOfferRequestSchema>
+): Promise<invoicesrpc.DecodeOfferResponse> {
+  const message = create(
+    invoicesrpc.DecodeOfferRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.invoicesDecodeOffer(
+    base64Encode(
+      toBinary(invoicesrpc.DecodeOfferRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    invoicesrpc.DecodeOfferResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * ListOffers returns the offers of this node in creation order. The node
+   * must run with --protocol.bolt12-offers.
+   *
+   * @param [ListOffersRequest]
+   * @returns [ListOffersResponse]
+   *
+   */
+export async function invoicesListOffers(
+  request: MessageInitShape<typeof invoicesrpc.ListOffersRequestSchema>
+): Promise<invoicesrpc.ListOffersResponse> {
+  const message = create(
+    invoicesrpc.ListOffersRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.invoicesListOffers(
+    base64Encode(
+      toBinary(invoicesrpc.ListOffersRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    invoicesrpc.ListOffersResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * DisableOffer disables an offer of this node. A disabled offer takes no
+   * new invoice requests and no new payments. It also takes no payments for
+   * the invoices it already issued. Disabling a disabled offer succeeds. The
+   * node must run with --protocol.bolt12-offers.
+   *
+   * @param [DisableOfferRequest]
+   * @returns [DisableOfferResponse]
+   *
+   */
+export async function invoicesDisableOffer(
+  request: MessageInitShape<typeof invoicesrpc.DisableOfferRequestSchema>
+): Promise<invoicesrpc.DisableOfferResponse> {
+  const message = create(
+    invoicesrpc.DisableOfferRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.invoicesDisableOffer(
+    base64Encode(
+      toBinary(invoicesrpc.DisableOfferRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    invoicesrpc.DisableOfferResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * EnableOffer enables an offer of this node again. An enabled offer takes
+   * new invoice requests and new payments. Enabling an enabled offer
+   * succeeds. The node must run with --protocol.bolt12-offers.
+   *
+   * @param [EnableOfferRequest]
+   * @returns [EnableOfferResponse]
+   *
+   */
+export async function invoicesEnableOffer(
+  request: MessageInitShape<typeof invoicesrpc.EnableOfferRequestSchema>
+): Promise<invoicesrpc.EnableOfferResponse> {
+  const message = create(
+    invoicesrpc.EnableOfferRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.invoicesEnableOffer(
+    base64Encode(
+      toBinary(invoicesrpc.EnableOfferRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    invoicesrpc.EnableOfferResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
    * Status returns the status of the light client neutrino instance,
    * along with height and hash of the best block, and a list of connected
    * peers.
@@ -4153,6 +4306,222 @@ export async function signerMuSig2Cleanup(
 
 /**
    *
+   * SendOnion provides an idempotent API for dispatching a pre-formed onion
+   * packet, which is the primary entry point for a remote router.
+   *
+   * To safely handle network failures, a client can and should retry this RPC
+   * after a timeout or disconnection. Retries MUST use the exact same
+   * attempt_id to allow the server to correctly detect duplicate requests.
+   *
+   * A client interacting with this RPC must handle four distinct categories
+   * of outcomes, determined by the gRPC status code:
+   *
+   * 1. SUCCESS (gRPC code OK): A definitive confirmation that the HTLC has
+   * been successfully dispatched. The client can proceed to track the
+   * payment's final result via the TrackOnion RPC.
+   *
+   * 2. DUPLICATE ACKNOWLEDGMENT (gRPC code AlreadyExists): A definitive
+   * acknowledgment that a request with the same attempt_id has already
+   * been successfully processed. A retrying client should interpret this
+   * as a success and proceed to tracking the payment's result.
+   *
+   * 3. INDEFINITE FAILURE (gRPC code Unavailable or DeadlineExceeded): The
+   * state of the HTLC dispatch is unknown. The client MUST retry the exact
+   * same request to resolve the ambiguity. A client MUST NOT treat this as
+   * a definitive failure and move on to a new attempt ID; doing so risks a
+   * duplicate in-flight HTLC.
+   *
+   * 4. DEFINITIVE FAILURE (gRPC code FailedPrecondition, InvalidArgument,
+   * etc.): The HTLC was not and will not be dispatched. The client should
+   * fail the attempt and may retry with a new route and/or attempt_id.
+   *
+   * In the case of a FailedPrecondition or Unavailable failure, the gRPC
+   * error may include a SendOnionFailureDetails message with additional
+   * context for logging and pathfinding.
+   *
+   * @param [SendOnionRequest]
+   * @returns [SendOnionResponse]
+   *
+   */
+export async function switchSendOnion(
+  request: MessageInitShape<typeof switchrpc.SendOnionRequestSchema>
+): Promise<switchrpc.SendOnionResponse> {
+  const message = create(
+    switchrpc.SendOnionRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.switchSendOnion(
+    base64Encode(
+      toBinary(switchrpc.SendOnionRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    switchrpc.SendOnionResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * TrackOnion allows callers to query whether or not a payment dispatched via
+   * SendOnion succeeded or failed.
+   *
+   * This RPC is designed to be called after a successful dispatch has been
+   * explicitly confirmed via the SendOnion RPC. It should not be used to
+   * determine whether an HTLC dispatch was received in an ambiguous network
+   * scenario. That ambiguity must be resolved by retrying the idempotent
+   * SendOnion RPC until a definitive acknowledgement is received from the Switch
+   * RPC server.
+   *
+   * Once dispatch is confirmed, TrackOnion provides the mechanism to wait for
+   * the result of the in-flight HTLC. A client must handle three distinct
+   * categories of outcomes:
+   *
+   * 1. PAYMENT SUCCESS (gRPC code OK, preimage set): The payment settled
+   * successfully. The response contains the payment preimage.
+   *
+   * 2. PAYMENT FAILURE (gRPC code OK, failure_details set): The payment failed
+   * at the application level. The failure_details oneof describes the specific
+   * failure type: a ForwardingFailure from a remote hop, a LocalFailure
+   * from the local node, an UnreadableFailure if the error could not be
+   * decoded, or a SwitchError for other switch-level failures. When
+   * encrypted_error_data is populated, the client may perform its own
+   * decryption.
+   *
+   * 3. QUERY FAILURE (gRPC error status): The query itself could not be
+   * completed. NotFound indicates the payment ID is unknown. Unavailable
+   * signals the switch is shutting down. Canceled or DeadlineExceeded
+   * reflects client-side timeouts. These are safe to retry.
+   *
+   * @param [TrackOnionRequest]
+   * @returns [TrackOnionResponse]
+   *
+   */
+export async function switchTrackOnion(
+  request: MessageInitShape<typeof switchrpc.TrackOnionRequestSchema>
+): Promise<switchrpc.TrackOnionResponse> {
+  const message = create(
+    switchrpc.TrackOnionRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.switchTrackOnion(
+    base64Encode(
+      toBinary(switchrpc.TrackOnionRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    switchrpc.TrackOnionResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * BuildOnion attempts to build an onion packet for the specified route.
+   *
+   * @param [BuildOnionRequest]
+   * @returns [BuildOnionResponse]
+   *
+   */
+export async function switchBuildOnion(
+  request: MessageInitShape<typeof switchrpc.BuildOnionRequestSchema>
+): Promise<switchrpc.BuildOnionResponse> {
+  const message = create(
+    switchrpc.BuildOnionRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.switchBuildOnion(
+    base64Encode(
+      toBinary(switchrpc.BuildOnionRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    switchrpc.BuildOnionResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * DeleteAttempts removes terminal (settled or failed) payment attempt records
+   * from the server's attempt store. The client explicitly names the attempt
+   * IDs to delete, enabling online garbage collection of completed attempt
+   * data.
+   *
+   * The server processes each attempt ID independently and reports per-ID
+   * results. Pending (in-flight) attempts are never deleted; they are reported
+   * with a DELETION_PENDING status. Unknown attempt IDs are reported with
+   * DELETION_NOT_FOUND. Unprocessable records are reported with
+   * DELETION_FAILED. The overall RPC succeeds (gRPC OK) as long as the
+   * request could be processed, even if individual attempts were not deleted.
+   *
+   * Clients MUST only delete attempts whose outcome (settled or failed) has
+   * been durably recorded and will never need to be retried. Deleting an
+   * attempt removes the server's idempotency protection for that attempt ID.
+   *
+   * @param [DeleteAttemptsRequest]
+   * @returns [DeleteAttemptsResponse]
+   *
+   */
+export async function switchDeleteAttempts(
+  request: MessageInitShape<typeof switchrpc.DeleteAttemptsRequestSchema>
+): Promise<switchrpc.DeleteAttemptsResponse> {
+  const message = create(
+    switchrpc.DeleteAttemptsRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.switchDeleteAttempts(
+    base64Encode(
+      toBinary(switchrpc.DeleteAttemptsRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    switchrpc.DeleteAttemptsResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * DisableRemoteRouter marks the database as no longer being used by a remote
+   * router. This is useful for migrating from a remote router setup back to the
+   * default embedded router. This RPC will fail if there are any attempt entries
+   * remaining in the network result store.
+   *
+   * @param [DisableRemoteRouterRequest]
+   * @returns [DisableRemoteRouterResponse]
+   *
+   */
+export async function switchDisableRemoteRouter(
+  request: MessageInitShape<typeof switchrpc.DisableRemoteRouterRequestSchema>
+): Promise<switchrpc.DisableRemoteRouterResponse> {
+  const message = create(
+    switchrpc.DisableRemoteRouterRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.switchDisableRemoteRouter(
+    base64Encode(
+      toBinary(switchrpc.DisableRemoteRouterRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    switchrpc.DisableRemoteRouterResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
    * GetVersion returns the current version and build information of the running
    * daemon.
    *
@@ -4219,6 +4588,13 @@ export async function walletKitListUnspent(
    * successive invocations of this RPC. Outputs can be unlocked before their
    * expiration through `ReleaseOutput`.
    *
+   * Set no_expiry to reserve an unused output without a timeout. The owner
+   * must release an abandoned reservation; the first confirmed spend removes
+   * it automatically. This requires wallet support for the requested lifetime.
+   *
+   * Renewing the same lease with the same ID and no_expiry unset preserves
+   * its existing lifetime.
+   *
    * @param [LeaseOutputRequest]
    * @returns [LeaseOutputResponse]
    *
@@ -4247,7 +4623,8 @@ export async function walletKitLeaseOutput(
    *
    * ReleaseOutput unlocks an output, allowing it to be available for coin
    * selection if it remains unspent. The ID should match the one used to
-   * originally lock the output.
+   * originally lock the output. A retained release-after-spend lease can also be
+   * released after its spending transaction has been observed.
    *
    * @param [ReleaseOutputRequest]
    * @returns [ReleaseOutputResponse]
@@ -4440,6 +4817,86 @@ export async function walletKitListAccounts(
   );
   const response = fromBinary(
     walletrpc.ListAccountsResponseSchema,
+    base64Decode(b64)
+  );
+  return response;
+}
+
+
+/**
+   *
+   * XCreateAccount is an experimental API that creates a new named account
+   * within the wallet, deriving the account's keys from the wallet's master
+   * key.
+   *
+   * In contrast to ImportAccount, which registers a watch-only account from an
+   * externally supplied extended public key, the account created here is fully
+   * owned by the wallet: it derives its own addresses and can sign for its own
+   * outputs. That makes it usable as an isolated pocket of funds inside a single
+   * wallet, because coin selection, change, balance and address derivation can
+   * all be scoped to it by name.
+   *
+   * NOTE: The X prefix marks this API as experimental: it may change or be
+   * removed without the usual deprecation period. It additionally requires
+   * i_know_what_i_am_doing on release builds, because a seed-only restore does
+   * not rediscover the funds an account created here holds; see the recovery
+   * note below. That second gate comes off once recovery handles these
+   * accounts, at which point the X can be dropped too.
+   *
+   * NOTE: The wallet must be unlocked, as deriving the account key requires
+   * access to the master private key.
+   *
+   * NOTE: The call is not idempotent, and the account is created before the
+   * response is sent. A client that cancels or times out may still have had
+   * the account created, in which case its retry fails with "already exists"
+   * — indistinguishable from a genuine name clash. Check ListAccounts before
+   * retrying.
+   *
+   * NOTE: The account's address type is permanent and also fixes the type of
+   * its change outputs. lnd resolves a custom account name within the key
+   * scope implied by the requested address type, so every later call must ask
+   * for the address type that maps to the same scope or the account will
+   * appear not to exist. NextAddr and NewAddress take lnrpc.AddressType,
+   * which has no HYBRID_NESTED_WITNESS_PUBKEY_HASH member: an account created
+   * as HYBRID_NESTED_WITNESS_PUBKEY_HASH must be addressed with
+   * NESTED_PUBKEY_HASH, which maps to the same BIP-0049Plus scope.
+   * TAPROOT_PUBKEY and WITNESS_PUBKEY_HASH map across unchanged.
+   *
+   * NOTE: Funds held in an account created here are not rediscovered by a
+   * seed-only recovery, because lnd's recovery scan only rederives addresses
+   * for the wallet's default account (btcwallet's RecoveryManager hardcodes
+   * waddrmgr.DefaultAccountNum). They are still recoverable, but only by
+   * reconstructing the account first, and the account name is not what has to
+   * be reproduced: accounts are derived from an index that btcwallet assigns
+   * sequentially per key scope, shared with accounts created by ImportAccount.
+   *
+   * To keep an account recoverable, record its key scope, the account index
+   * (the account's derivation_path in the response), and how many addresses
+   * it has issued. To restore: re-create every account in that key scope in
+   * their original order so the index counter lands on the same value,
+   * re-derive at least as many addresses as were previously issued with
+   * NextAddr — a rescan only searches for addresses already present in the
+   * wallet database, and a freshly created account has none — and only then
+   * rescan with --reset-wallet-transactions.
+   *
+   * @param [XCreateAccountRequest]
+   * @returns [XCreateAccountResponse]
+   *
+   */
+export async function walletKitXCreateAccount(
+  request: MessageInitShape<typeof walletrpc.XCreateAccountRequestSchema>
+): Promise<walletrpc.XCreateAccountResponse> {
+  const message = create(
+    walletrpc.XCreateAccountRequestSchema,
+    request
+  );
+  const b64 = await TurboLnd.walletKitXCreateAccount(
+    base64Encode(
+      toBinary(walletrpc.XCreateAccountRequestSchema, message)
+    )
+  );
+  const response = fromBinary(
+    walletrpc.XCreateAccountResponseSchema,
     base64Decode(b64)
   );
   return response;
@@ -5077,6 +5534,14 @@ export async function walletKitLabelTransaction(
    *
    * After either selecting or verifying the inputs, all input UTXOs are locked
    * with an internal app ID.
+   *
+   * Set input_lease_no_expiry to reserve acquired inputs without a timeout
+   * until owner release or their first confirmed spend. A custom_lock_id is
+   * required and must be persisted before funding so abandoned inputs can be
+   * released. This requires wallet support for the requested lifetime.
+   *
+   * Wallet capability is checked even when coin selection does not need to
+   * acquire an input lease.
    *
    * NOTE: If this method returns without an error, it is the caller's
    * responsibility to either spend the locked UTXOs (by finalizing and then

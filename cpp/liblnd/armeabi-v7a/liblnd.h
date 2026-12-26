@@ -414,6 +414,35 @@ typedef struct CRecvStream {
 
 #line 1 "cgo-generated-wrapper"
 
+#line 20 "switch_api_generated.go"
+
+#ifndef CALLBACK_DEFS_H
+#define CALLBACK_DEFS_H
+
+#include <stdlib.h>
+#include <stdint.h>
+
+typedef void (*ResponseFunc)(void* context, const char* data, int length);
+typedef void (*ErrorFunc)(void* context, const char* error);
+
+typedef struct CCallback {
+    ResponseFunc onResponse;
+    ErrorFunc onError;
+    uintptr_t responseContext;
+    uintptr_t errorContext;
+} CCallback;
+
+typedef struct CRecvStream {
+    ResponseFunc onResponse;
+    ErrorFunc onError;
+    uintptr_t responseContext;
+    uintptr_t errorContext;
+} CRecvStream;
+
+#endif // CALLBACK_DEFS_H
+
+#line 1 "cgo-generated-wrapper"
+
 #line 20 "versioner_api_generated.go"
 
 #ifndef CALLBACK_DEFS_H
@@ -641,6 +670,11 @@ extern void invoicesAddHoldInvoice(char* data, int length, CCallback* callback);
 extern void invoicesSettleInvoice(char* data, int length, CCallback* callback);
 extern void invoicesLookupInvoiceV2(char* data, int length, CCallback* callback);
 extern uintptr_t invoicesHtlcModifier(CRecvStream* rStream);
+extern void invoicesCreateOffer(char* data, int length, CCallback* callback);
+extern void invoicesDecodeOffer(char* data, int length, CCallback* callback);
+extern void invoicesListOffers(char* data, int length, CCallback* callback);
+extern void invoicesDisableOffer(char* data, int length, CCallback* callback);
+extern void invoicesEnableOffer(char* data, int length, CCallback* callback);
 extern void walletBalance(char* data, int length, CCallback* callback);
 extern void channelBalance(char* data, int length, CCallback* callback);
 extern void getTransactions(char* data, int length, CCallback* callback);
@@ -753,6 +787,11 @@ extern void gossipSync(char* serviceUrl, char* cacheDir, char* dataDir, char* ne
 extern void cancelGossipSync(void);
 extern void subscribeState(char* data, int length, CRecvStream* rStream);
 extern void getState(char* data, int length, CCallback* callback);
+extern void switchSendOnion(char* data, int length, CCallback* callback);
+extern void switchTrackOnion(char* data, int length, CCallback* callback);
+extern void switchBuildOnion(char* data, int length, CCallback* callback);
+extern void switchDeleteAttempts(char* data, int length, CCallback* callback);
+extern void switchDisableRemoteRouter(char* data, int length, CCallback* callback);
 extern void versionerGetVersion(char* data, int length, CCallback* callback);
 extern void walletKitListUnspent(char* data, int length, CCallback* callback);
 extern void walletKitLeaseOutput(char* data, int length, CCallback* callback);
@@ -763,6 +802,7 @@ extern void walletKitDeriveKey(char* data, int length, CCallback* callback);
 extern void walletKitNextAddr(char* data, int length, CCallback* callback);
 extern void walletKitGetTransaction(char* data, int length, CCallback* callback);
 extern void walletKitListAccounts(char* data, int length, CCallback* callback);
+extern void walletKitXCreateAccount(char* data, int length, CCallback* callback);
 extern void walletKitRequiredReserve(char* data, int length, CCallback* callback);
 extern void walletKitListAddresses(char* data, int length, CCallback* callback);
 extern void walletKitSignMessageWithAddr(char* data, int length, CCallback* callback);

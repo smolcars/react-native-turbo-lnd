@@ -1098,6 +1098,26 @@ const TurboLnd: Spec = {
     throw new Error("invoicesLookupInvoiceV2 Not Implemented");
   },
 
+  invoicesCreateOffer: async (_data) => {
+    throw new Error("invoicesCreateOffer Not Implemented");
+  },
+
+  invoicesDecodeOffer: async (_data) => {
+    throw new Error("invoicesDecodeOffer Not Implemented");
+  },
+
+  invoicesListOffers: async (_data) => {
+    throw new Error("invoicesListOffers Not Implemented");
+  },
+
+  invoicesDisableOffer: async (_data) => {
+    throw new Error("invoicesDisableOffer Not Implemented");
+  },
+
+  invoicesEnableOffer: async (_data) => {
+    throw new Error("invoicesEnableOffer Not Implemented");
+  },
+
   neutrinoKitStatus: async (_data) => {
     throw new Error("neutrinoKitStatus Not Implemented");
   },
@@ -1246,6 +1266,26 @@ const TurboLnd: Spec = {
     throw new Error("signerMuSig2Cleanup Not Implemented");
   },
 
+  switchSendOnion: async (_data) => {
+    throw new Error("switchSendOnion Not Implemented");
+  },
+
+  switchTrackOnion: async (_data) => {
+    throw new Error("switchTrackOnion Not Implemented");
+  },
+
+  switchBuildOnion: async (_data) => {
+    throw new Error("switchBuildOnion Not Implemented");
+  },
+
+  switchDeleteAttempts: async (_data) => {
+    throw new Error("switchDeleteAttempts Not Implemented");
+  },
+
+  switchDisableRemoteRouter: async (_data) => {
+    throw new Error("switchDisableRemoteRouter Not Implemented");
+  },
+
   versionerGetVersion: async (_data) => {
     throw new Error("versionerGetVersion Not Implemented");
   },
@@ -1280,6 +1320,10 @@ const TurboLnd: Spec = {
 
   walletKitListAccounts: async (_data) => {
     throw new Error("walletKitListAccounts Not Implemented");
+  },
+
+  walletKitXCreateAccount: async (_data) => {
+    throw new Error("walletKitXCreateAccount Not Implemented");
   },
 
   walletKitRequiredReserve: async (_data) => {
