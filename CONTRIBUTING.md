@@ -24,17 +24,17 @@ Once you have protoc, run `bun run generate-bindings` in the root directory.
 
 ### Syncing with lnd
 
-The lnd repository and commit used for native release artifacts are pinned in
-`lnd-source.properties`. After updating that pin, synchronize the protobufs and
-all generated binding layers with one command:
+The LND repository, release tag and commit are pinned in
+[`lnd-source.properties`](lnd-source.properties). After updating the pin,
+run the following command to synchronize the protobufs and generated bindings.
 
 ```sh
 bun run sync-lnd
 ```
 
 The command maintains an ignored checkout under `.cache/lnd-sync`. To reuse an
-existing checkout instead, pass its path; its `HEAD` must match the pinned
-commit:
+existing checkout, pass its path. It must be clean, with both `HEAD` and the
+pinned tag pointing to the expected commit.
 
 ```sh
 bun run sync-lnd ../lnd
@@ -54,8 +54,9 @@ The [example app](/example/) demonstrates usage of the library. You need to run 
 
 It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app.
 
-To make changes to the C++ and Typescript code, you can either editor the generated files in `cpp/` and `src/` respectively. You you will then need
-to make the same changes in `protoc-generator/`. You can also just directly edit the generator if it's a smaller change.
+For generated C++ and TypeScript bindings, edit the source in `protoc-generator/`
+and run `bun run generate-bindings` followed by `bun run generate-codegen-specs`.
+See [where to make changes](AGENTS.md#where-to-make-changes) for the files each step writes.
 
 You can use various commands from the root directory to work with the project.
 

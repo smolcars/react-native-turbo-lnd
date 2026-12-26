@@ -1,3 +1,6 @@
 *.pbxproj -text
 # specific for windows script files
 *.bat text eol=crlf
+*.sh text eol=lf
+*.mod text eol=lf
+lnd-source.properties text eol=lf

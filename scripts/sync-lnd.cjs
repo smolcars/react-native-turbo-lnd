@@ -4,39 +4,8 @@ const { execFileSync } = require("child_process");
 const { syncLndProtos } = require("./sync-lnd-protos.cjs");
 
 const projectRoot = path.resolve(__dirname, "..");
-const sourceConfigPath = path.join(projectRoot, "lnd-source.properties");
+const { readSourceConfig, verifyCheckout } = require("./lnd-source.cjs");
 const managedCheckoutPath = path.join(projectRoot, ".cache", "lnd-sync");
-
-function readSourceConfig() {
-  const config = {};
-  const contents = fs.readFileSync(sourceConfigPath, "utf8");
-
-  for (const rawLine of contents.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) {
-      continue;
-    }
-
-    const separator = line.indexOf("=");
-    if (separator === -1) {
-      throw new Error(`Invalid line in ${sourceConfigPath}: ${rawLine}`);
-    }
-
-    const key = line.slice(0, separator).trim();
-    const value = line.slice(separator + 1).trim();
-    config[key] = value;
-  }
-
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(config.repository ?? "")) {
-    throw new Error(`Invalid lnd repository in ${sourceConfigPath}`);
-  }
-
-  if (!/^[0-9a-f]{40}$/.test(config.ref ?? "")) {
-    throw new Error(`Invalid lnd commit in ${sourceConfigPath}`);
-  }
-
-  return config;
-}
 
 function run(command, args, cwd = projectRoot) {
   execFileSync(command, args, {
@@ -49,13 +18,6 @@ function run(command, args, cwd = projectRoot) {
       MSYS2_ARG_CONV_EXCL: process.env.MSYS2_ARG_CONV_EXCL ?? "*",
     },
   });
-}
-
-function output(command, args, cwd = projectRoot) {
-  return execFileSync(command, args, {
-    cwd,
-    encoding: "utf8",
-  }).trim();
 }
 
 function ensureManagedCheckout(source) {
@@ -87,20 +49,11 @@ function ensureManagedCheckout(source) {
     "fetch",
     "--depth=1",
     "origin",
-    source.ref,
+    `refs/tags/${source.tag}:refs/tags/${source.tag}`,
   ]);
   run("git", ["-C", managedCheckoutPath, "checkout", "--detach", source.ref]);
 
   return managedCheckoutPath;
-}
-
-function verifyCheckout(lndRoot, source) {
-  const actualRef = output("git", ["-C", lndRoot, "rev-parse", "HEAD"]);
-  if (actualRef !== source.ref) {
-    throw new Error(
-      `Expected lnd checkout ${lndRoot} to be at ${source.ref}, found ${actualRef}`
-    );
-  }
 }
 
 function generateBindings() {
