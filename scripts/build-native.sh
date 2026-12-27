@@ -19,9 +19,6 @@ ref=$(git -C "$source_dir" rev-parse HEAD)
 export LC_ALL=C TZ=UTC ZERO_AR_DATE=1
 export SOURCE_DATE_EPOCH=$(git -C "$source_dir" show -s --format=%ct HEAD)
 export GOTOOLCHAIN="go$(awk '$1=="go" {print $2}' "$source_dir/go.mod")"
-# The old lspd module manifest is no longer served by proxy.golang.org.
-# Go still authenticates its exact bytes against the tagged fork's go.sum.
-export GOPROXY="file://$root/scripts/go-proxy,${GOPROXY:-https://proxy.golang.org,direct}"
 work=$(mktemp -d /tmp/turbo-lnd.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
 

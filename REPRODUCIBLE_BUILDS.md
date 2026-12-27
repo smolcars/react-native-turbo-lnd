@@ -23,8 +23,6 @@ Go uses the version declared by the fork’s `go.mod`. Its linker receives the f
 
 For `macos-shared`, the script uses `lipo` to extract the `arm64` and `x86_64` slices of `liblnd.dylib` into a temporary directory. It checks each slice separately and requires matching Go build tags. Static Apple archives are checked through their file hashes.
 
-The small file under `scripts/go-proxy` is the historical `github.com/breez/lspd` module manifest missing from the public proxy. The existing LND `go.sum` authenticates it. It contains dependency declarations only.
-
 ## Check a result
 
 Get `artifacts.json` from the matching npm package or release. On Linux, compare the Android archive with the manifest before extracting it.
