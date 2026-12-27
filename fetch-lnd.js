@@ -9,7 +9,6 @@ const util = require("util");
 
 const execFilePromise = util.promisify(execFile);
 const ANSI_GREEN = "\x1b[32m";
-const ANSI_YELLOW = "\x1b[33m";
 const ANSI_RED = "\x1b[31m";
 const ANSI_RESET = "\x1b[0m";
 
@@ -86,7 +85,9 @@ function parseTargetsArg(argv) {
 }
 
 async function downloadFile(url, outputPath) {
-  console.log(`Downloading file from ${url} to ${outputPath}`);
+  console.log(
+    `Downloading ${path.basename(outputPath)} from ${new URL(url).hostname}`
+  );
   return new Promise((resolve, reject) => {
     https
       .get(url, (response) => {
@@ -123,19 +124,7 @@ async function unzip(zipPath, outputDir) {
   console.log(`Unzipping ${zipPath} to ${outputDir}`);
   try {
     if (process.platform === "win32") {
-      await execFilePromise("powershell.exe", [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        "Expand-Archive",
-        "-LiteralPath",
-        zipPath,
-        "-DestinationPath",
-        outputDir,
-        "-Force",
-      ]);
+      await execFilePromise("tar.exe", ["-xf", zipPath, "-C", outputDir]);
     } else {
       await execFilePromise("unzip", ["-o", zipPath, "-d", outputDir]);
     }
@@ -143,15 +132,6 @@ async function unzip(zipPath, outputDir) {
   } catch (error) {
     console.error("Error during unzip:", error);
     throw error;
-  }
-}
-
-async function removeFile(filePath) {
-  try {
-    await fsp.unlink(filePath);
-    console.log(`Removed file: ${filePath}`);
-  } catch (error) {
-    console.error(`Error removing file ${filePath}:`, error);
   }
 }
 
@@ -164,10 +144,6 @@ async function replaceDirectory(sourcePath, targetPath) {
   await fsp.rm(targetPath, { recursive: true, force: true });
   await fsp.cp(sourcePath, targetPath, { recursive: true });
   console.log(`Copied ${sourcePath} to ${targetPath}`);
-}
-
-function warn(message) {
-  console.warn(`${ANSI_YELLOW}Warning:${ANSI_RESET} ${message}`);
 }
 
 function errorWithPrefix(message, cause) {
@@ -203,10 +179,7 @@ function getExpectedAssetChecksum(assetName) {
 async function verifyAssetChecksum(zipPath, assetName) {
   const expectedChecksum = getExpectedAssetChecksum(assetName);
   if (!expectedChecksum) {
-    warn(
-      `No checksum present in artifacts.json for ${assetName}; skipping verification`
-    );
-    return;
+    throw new Error(`Missing checksum in artifacts.json for ${assetName}`);
   }
 
   const actualChecksum = await sha256File(zipPath);
@@ -246,34 +219,9 @@ async function setupAndroidBinaries() {
 
       await fsp.mkdir(targetLibDir, { recursive: true });
 
-      try {
-        await fsp.access(soSource);
-        await replaceFile(soSource, path.join(targetLibDir, "liblnd.so"));
-      } catch {
-        // validated below
-      }
+      await replaceFile(soSource, path.join(targetLibDir, "liblnd.so"));
     }
   });
-
-  const expectedArchitectures = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"];
-  const missingArchitectures = [];
-
-  for (const arch of expectedArchitectures) {
-    const archPath = path.join(androidLibsPath, arch);
-    const soPath = path.join(archPath, "liblnd.so");
-
-    try {
-      await fsp.access(soPath);
-    } catch {
-      missingArchitectures.push(arch);
-    }
-  }
-
-  if (missingArchitectures.length > 0) {
-    warn(`Missing architectures: ${missingArchitectures.join(", ")}`);
-  } else {
-    console.log("All expected Android architectures found");
-  }
 
   console.log("Android binaries setup completed.");
 }
@@ -310,12 +258,8 @@ async function setupAppleXCFramework(targetDir, artifactName) {
     const sourcePath = path.join(tempDir, "Lndmobile.xcframework");
     const targetPath = path.join(platformPath, "Lndmobile.xcframework");
 
-    try {
-      await fsp.access(sourcePath);
-      await replaceDirectory(sourcePath, targetPath);
-    } catch {
-      warn(`Expected file ${sourcePath} not found`);
-    }
+    await fsp.access(sourcePath);
+    await replaceDirectory(sourcePath, targetPath);
   });
 
   console.log(`${targetDir} binary setup completed.`);
@@ -339,15 +283,7 @@ async function setupDesktopSharedLibraryBinaries(
       const sourcePath = path.join(tempDir, libraryFilename);
       const targetPath = path.join(outputDir, libraryFilename);
 
-      try {
-        await fsp.access(sourcePath);
-        await replaceFile(sourcePath, targetPath);
-
-        const hPath = path.join(tempDir, "liblnd.h");
-        await removeFile(hPath);
-      } catch {
-        warn(`Expected file ${sourcePath} not found`);
-      }
+      await replaceFile(sourcePath, targetPath);
     }
   );
 
@@ -368,15 +304,7 @@ async function setupWindowsBinaries() {
     const sourcePath = path.join(tempDir, "liblnd.dll");
     const targetPath = path.join(windowsPath, "liblnd.dll");
 
-    try {
-      await fsp.access(sourcePath);
-      await replaceFile(sourcePath, targetPath);
-
-      const hPath = path.join(tempDir, "liblnd.h");
-      await removeFile(hPath);
-    } catch {
-      warn(`Expected file ${sourcePath} not found`);
-    }
+    await replaceFile(sourcePath, targetPath);
   });
 
   console.log("Windows binary setup completed.");
