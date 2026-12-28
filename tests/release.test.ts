@@ -19,6 +19,7 @@ const {
   readBuildTags,
   verifyBuildInfo,
 } = require("../scripts/native-metadata.cjs");
+const { normalizeLibraries } = require("../scripts/normalize-xcframework.cjs");
 const {
   createManifest,
   ARTIFACT_FILENAMES,
@@ -137,6 +138,71 @@ test("only the static Apple targets can omit shared libraries", () => {
   ).toThrow("Missing liblnd.dylib");
   expect(() => readBuildTags("linux", [], "ref")).toThrow("Missing");
 });
+
+const device = {
+  LibraryIdentifier: "ios-arm64",
+  LibraryPath: "liblnd.a",
+  SupportedArchitectures: ["arm64"],
+  SupportedPlatform: "ios",
+};
+const simulator = {
+  ...device,
+  LibraryIdentifier: "ios-arm64_x86_64-simulator",
+  SupportedArchitectures: ["arm64", "x86_64"],
+  SupportedPlatformVariant: "simulator",
+};
+
+test("iOS packaging normalizes only library and architecture order", () => {
+  const reordered = [
+    { ...simulator, SupportedArchitectures: ["x86_64", "arm64"] },
+    device,
+  ];
+  const expected = [device, simulator];
+  expect(normalizeLibraries(reordered)).toEqual(expected);
+  expect(normalizeLibraries(expected)).toEqual(expected);
+  for (const change of [
+    { SupportedArchitectures: ["arm64"] },
+    { LibraryPath: "other.a" },
+    { AdditionalField: "preserved" },
+  ]) {
+    const changed = { ...simulator, ...change };
+    expect(normalizeLibraries([changed, device])).toEqual([device, changed]);
+  }
+  expect(() => normalizeLibraries([device, device])).toThrow("duplicate");
+  expect(() =>
+    normalizeLibraries([{ ...device, SupportedArchitectures: [] }])
+  ).toThrow("SupportedArchitectures");
+});
+
+test.if(process.platform === "darwin")(
+  "plutil writes identical iOS plists for equivalent slices",
+  () => {
+    const dir = temp();
+    function packagePlist(name: string, libraries: (typeof device)[]) {
+      const file = join(dir, name);
+      writeFileSync(
+        file,
+        JSON.stringify({
+          AvailableLibraries: libraries,
+          XCFrameworkFormatVersion: "1.0",
+          CFBundlePackageType: "XFWK",
+        })
+      );
+      execFileSync("/usr/bin/plutil", ["-convert", "xml1", file]);
+      execFileSync("node", ["scripts/normalize-xcframework.cjs", file]);
+      execFileSync("/usr/bin/plutil", ["-lint", file]);
+      return readFileSync(file, "utf8");
+    }
+    const first = packagePlist("first.plist", [device, simulator]);
+    const second = packagePlist("second.plist", [
+      { ...simulator, SupportedArchitectures: ["x86_64", "arm64"] },
+      device,
+    ]);
+    expect(second).toBe(first);
+    expect(first).toContain("XFWK");
+    expect(first).toContain(simulator.LibraryIdentifier);
+  }
+);
 
 test("release assembly rejects missing, mixed and changed archives", () => {
   const dir = temp();
