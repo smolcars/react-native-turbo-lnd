@@ -23,6 +23,8 @@ On Linux, the script uses `RUNNER_TEMP` for its working directories, falling bac
 
 Go uses the version declared by the fork’s `go.mod`. Its linker receives the full source SHA in `build.Commit`, independent of which other tags are present. The script verifies the Go revision, clean VCS flag and path trimming in each supported shared library.
 
+The release workflow queues the iOS and static macOS builds on the shared Mac mini. The macOS dylib can build alongside them. In the Nix shell, each `xcodebuild -create-xcframework` invocation has a two-minute limit. If Xcode stalls, the job fails before uploading an artifact. This limit applies only to packaging and leaves the Go builds and example apps unaffected.
+
 For iOS, the script sorts the XCFramework’s `AvailableLibraries` by `LibraryIdentifier` and each `SupportedArchitectures` list before hashing and packaging. The entire `Info.plist` remains in the comparison. If the build records differ, the log shows the changed hashes and any differences in the normalized iOS plist.
 
 For `macos-shared`, the script uses `lipo` to extract the `arm64` and `x86_64` slices of `liblnd.dylib` into a temporary directory. It checks each slice separately and requires matching Go build tags. Static Apple archives are checked through their file hashes.
