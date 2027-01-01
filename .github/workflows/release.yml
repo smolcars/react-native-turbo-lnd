@@ -79,6 +79,11 @@ jobs:
   native-artifacts:
     needs: validate
     runs-on: ${{ matrix.runner }}
+    # The Ubuntu runners share a host. Keep all three targets queued to
+    # limit disk usage while allowing the Apple jobs to run in parallel.
+    concurrency:
+      group: release-native-${{ matrix.runner == 'ubuntu-self-hosted' && 'ubuntu' || matrix.target }}
+      queue: max
     strategy:
       fail-fast: false
       matrix:

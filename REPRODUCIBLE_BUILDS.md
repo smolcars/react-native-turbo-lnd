@@ -4,7 +4,7 @@ Start from the Turbo LND version in the app’s lockfile. A checkout of the late
 
 ## Build the libraries
 
-Use Linux x86-64 with Nix and flakes enabled for Android, Linux or Windows. Apple targets need macOS with Xcode. Use the committed `flake.lock`. The first run downloads the tools, Go modules and Android SDK. Allow room for two Go build caches under the temporary directory.
+Use Linux x86-64 with Nix and flakes enabled for Android, Linux or Windows. Apple targets need macOS with Xcode. Use the committed `flake.lock`. The first run downloads the tools, Go modules and Android SDK.
 
 From a clean checkout of this project, run the following commands in Bash. Use a fresh destination for the LND clone.
 
@@ -19,7 +19,11 @@ The target can also be `linux`, `windows`, `ios`, `macos` or `macos-shared`. Use
 
 The script checks that HEAD and the tag both resolve to the full pinned commit. It builds twice in independent directories with fresh Go build caches and compares both the native metadata and normalized ZIPs. It generates mobile bindings from the fork’s committed RPCs. Changes to tracked files or untracked source files stop the build. Generated Go files live in ignored paths and have separate hashes.
 
+On Linux, the script uses `RUNNER_TEMP` for its working directories, falling back to `/tmp`. To use another volume, set `RUNNER_TEMP` to an absolute path before entering the Nix shell. The script keeps the first ZIP and metadata, then removes the first checkout and build cache before rebuilding. Android discards compiled objects after each ABI and reuses downloaded Go modules. The three Ubuntu native builds run one at a time on the shared host.
+
 Go uses the version declared by the fork’s `go.mod`. Its linker receives the full source SHA in `build.Commit`, independent of which other tags are present. The script verifies the Go revision, clean VCS flag and path trimming in each supported shared library.
+
+For iOS, the script sorts the XCFramework’s `AvailableLibraries` by `LibraryIdentifier` and each `SupportedArchitectures` list before hashing and packaging. The entire `Info.plist` remains in the comparison. If the build records differ, the log shows the changed hashes and any differences in the normalized iOS plist.
 
 For `macos-shared`, the script uses `lipo` to extract the `arm64` and `x86_64` slices of `liblnd.dylib` into a temporary directory. It checks each slice separately and requires matching Go build tags. Static Apple archives are checked through their file hashes.
 

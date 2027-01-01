@@ -19,7 +19,12 @@ ref=$(git -C "$source_dir" rev-parse HEAD)
 export LC_ALL=C TZ=UTC ZERO_AR_DATE=1
 export SOURCE_DATE_EPOCH=$(git -C "$source_dir" show -s --format=%ct HEAD)
 export GOTOOLCHAIN="go$(awk '$1=="go" {print $2}' "$source_dir/go.mod")"
-work=$(mktemp -d /tmp/turbo-lnd.XXXXXXXX)
+# Use runner storage on Linux. Keep the short paths required by the Apple builds.
+scratch=/tmp
+if [[ $(uname -s) == Linux ]]; then
+  scratch=${RUNNER_TEMP:-/tmp}
+fi
+work=$(mktemp -d "$scratch/turbo-lnd.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 # Use the fork's checked-in lnrpc stubs. Regenerating those in place would
@@ -32,6 +37,10 @@ go install "github.com/hsjoberg/falafel@$FALAFEL_VERSION"
 go install "golang.org/x/tools/cmd/goimports@$GOIMPORTS_VERSION"
 export FALAFEL_VERSION GOIMPORTS_VERSION
 export LND_BUILD_FLAGS="-trimpath -buildvcs=true"
+gobuild="go build"
+if [[ $target == android ]]; then
+  gobuild="bash \"$root/scripts/build-android-abi.sh\""
+fi
 if [[ $target == windows ]]; then
   export CGO_LDFLAGS="-Wl,--no-insert-timestamp"
 fi
@@ -51,10 +60,15 @@ build() (
   )
   node "$root/scripts/lnd-source.cjs" "$dir"
   make -o mobile-rpc -o mobile-cgo-mode "$goal" "COMMIT=$ref" \
-    "GOBUILD=go build $LND_BUILD_FLAGS" WINDOWS_CGO_CC=x86_64-w64-mingw32-gcc
+    "GOBUILD=$gobuild $LND_BUILD_FLAGS" WINDOWS_CGO_CC=x86_64-w64-mingw32-gcc
   node "$root/scripts/lnd-source.cjs" "$dir"
 
   cd "mobile/build/cgo/$folder"
+  if [[ $target == ios ]]; then
+    plist=Lndmobile.xcframework/Info.plist
+    node "$root/scripts/normalize-xcframework.cjs" "$plist"
+    cp "$plist" "$work/$1.plist"
+  fi
   # ZIP stores local times. Fix timestamps, file order, modes and extra fields.
   find . -type f -exec chmod 644 {} + -exec touch -t 200001010000 {} +
   find . -type f -print | sort | zip -Xq "$work/$1.zip" -@
@@ -62,8 +76,15 @@ build() (
 )
 
 build first
+# Only the normalized archive and its build record are needed for comparison.
+rm -rf "$work/first" "$work/cache-first"
 build second
-cmp "$work/first.json" "$work/second.json"
+if ! diff -u "$work/first.json" "$work/second.json"; then
+  if [[ $target == ios ]]; then
+    diff -u "$work/first.plist" "$work/second.plist"
+  fi
+  exit 1
+fi
 cmp "$work/first.zip" "$work/second.zip"
 cp "$work/first.zip" "$out/liblnd-$asset.zip"
 cp "$work/first.json" "$out/liblnd-$asset.json"
