@@ -216,6 +216,13 @@
 
                 cat > "$apple_toolshim/xcodebuild" <<'EOF'
                 #!/bin/sh
+                # The pinned LND Makefile calls xcodebuild by name. Bound only
+                # packaging, leaving compilation and other Xcode commands alone.
+                if [ "$1" = "-create-xcframework" ]; then
+                  echo "Creating XCFramework (120 second timeout)" >&2
+                  exec ${pkgs.coreutils}/bin/timeout --verbose --kill-after=10s 120s \
+                    /usr/bin/xcodebuild "$@" </dev/null
+                fi
                 exec /usr/bin/xcodebuild "$@"
                 EOF
 
