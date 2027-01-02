@@ -79,10 +79,10 @@ jobs:
   native-artifacts:
     needs: validate
     runs-on: ${{ matrix.runner }}
-    # Queue the three Ubuntu builds for disk space and the two XCFrameworks
-    # for Xcode on the shared Mac mini. The dylib can still build in parallel.
+    # The Ubuntu builds share disk space on one host. Give each Apple target
+    # its own concurrency group so all three can run in parallel.
     concurrency:
-      group: release-native-${{ matrix.target == 'macos-shared' && matrix.target || matrix.runner }}
+      group: release-native-${{ matrix.runner == 'macOS' && matrix.target || matrix.runner }}
       queue: max
     strategy:
       fail-fast: false
